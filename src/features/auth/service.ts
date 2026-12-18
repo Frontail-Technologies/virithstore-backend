@@ -78,8 +78,10 @@ export async function login({ email, password, otp }: Login) {
   if (!(await verifyPassword(password, user.password))) throw unauthorized("Invalid email or password");
 
   // Admin OTP is only enforced when one is supplied: nothing issues OTPs yet, so requiring it would lock admins out.
-  if (user.role === "admin" && otp) {
-    if (user.adminLoginOtp !== otp) throw unauthorized("Invalid admin OTP");
+  // A client that serialised a missing OTP sends "undefined" or "null"; those count as no OTP.
+  const suppliedOtp = otp?.trim();
+  if (user.role === "admin" && suppliedOtp && suppliedOtp !== "undefined" && suppliedOtp !== "null") {
+    if (user.adminLoginOtp !== suppliedOtp) throw unauthorized("Invalid admin OTP");
     if (user.adminLoginOtpExpiry && new Date() > user.adminLoginOtpExpiry) throw unauthorized("Admin OTP expired");
     await db.update(users).set({ adminLoginOtp: null, adminLoginOtpExpiry: null }).where(eq(users.id, user.id));
   }
