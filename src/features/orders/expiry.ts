@@ -6,6 +6,7 @@ import { PAYWAY_LIFETIME_MINUTES, checkPaywayTransaction, paywayVerdict } from "
 import { isOrderBotConfigured } from "../../libs/telegram-orders";
 import { fulfillOrder, releaseUnpaidOrder } from "./fulfil";
 import { notifyPaidOrder } from "./notify";
+import { syncOpenAluuOrders } from "../aluu/service";
 
 const SWEEP_INTERVAL_MS = 60_000;
 // PayWay stops accepting a transaction after its lifetime. A few extra minutes lets late webhooks land first.
@@ -93,6 +94,7 @@ export async function runOrderMaintenance() {
     await expireUnpaidOrders();
     await releaseOrphanHolds();
     await retryMissedAlerts();
+    await syncOpenAluuOrders();
   } catch (error) {
     console.error("Order maintenance failed:", error);
   } finally {

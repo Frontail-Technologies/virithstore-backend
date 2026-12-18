@@ -18,7 +18,12 @@ export interface ProductCostItem {
   isActive?: boolean;
   availableStock?: number;
   inventoryAvailable?: boolean;
+  /** The top-up provider's package code (Aluu: the product's `Pack`, sent as `denom`). */
+  providerSku?: string;
 }
+
+/** Who delivers a paid order: an admin by hand, or the Aluu top-up API. */
+export type ProductProvider = "manual" | "aluu";
 
 export interface ProductFieldItem {
   label: string;
@@ -56,6 +61,9 @@ export const products = pgTable("products", {
   cost: jsonb("cost").$type<ProductCostItem[]>().default([]).notNull(),
   description: text("description"),
   guide: text("guide"),
+  provider: varchar("provider", { length: 30 }).$type<ProductProvider>().default("manual").notNull(),
+  /** Provider's game code (Aluu `gamecode`, e.g. "mlbb"). */
+  providerGameCode: varchar("provider_game_code", { length: 100 }),
   fields: jsonb("fields").$type<ProductFieldItem[]>().default([]).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),

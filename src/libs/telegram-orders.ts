@@ -8,8 +8,9 @@ type TelegramMessageResult = { chatId: string; messageId: number };
  * - `delivered`: handed over automatically. Cancel only (cancelling a paid order flags it for a manual refund).
  * - `manual`: a service the admin fulfils by hand. Complete / Cancel.
  * - `needs-account`: paid, but no account was left to deliver. Assign one in the dashboard, then Complete / Cancel.
+ * - `provider`: paid and sent to a top-up provider (Aluu); the message is updated when the provider finishes.
  */
-export type OrderAlertKind = "delivered" | "manual" | "needs-account";
+export type OrderAlertKind = "delivered" | "manual" | "needs-account" | "provider";
 export type OrderFinalStatus = "completed" | "cancelled" | "failed";
 
 const telegramUrl = (method: string) => `https://api.telegram.org/bot${env.TELEGRAM_ORDER_BOT_TOKEN}/${method}`;
@@ -24,7 +25,8 @@ export function escapeTelegramHtml(value: unknown): string {
 }
 
 /** Picks the alert kind from a paid order's state. */
-export function alertKindFor(order: Pick<Order, "productType" | "status">): OrderAlertKind {
+export function alertKindFor(order: Pick<Order, "productType" | "status"> & { provider?: string | null }): OrderAlertKind {
+  if (order.status === "processing" && order.provider === "aluu") return "provider";
   if (order.status === "processing") return "manual";
   if (order.productType === "account" && order.status === "pending") return "needs-account";
   return "delivered";
@@ -35,6 +37,7 @@ const STATUS_LINES: Record<OrderAlertKind, string> = {
   delivered: "✅ <b>Status:</b> Paid &amp; delivered automatically",
   manual: "⏳ <b>Status:</b> Pending",
   "needs-account": "⚠️ <b>Status:</b> Paid, no account in stock. Add credentials in the dashboard, then Complete",
+  provider: "🤖 <b>Status:</b> Paid, sent to Aluu for delivery",
 };
 
 const FINAL_HEADINGS: Record<OrderFinalStatus, string> = {
@@ -118,6 +121,12 @@ export async function sendOrderNotification(order: Order, kind: OrderAlertKind):
     reply_markup: { inline_keyboard: orderButtons(order, kind) },
   });
   return { chatId: String(result.chat.id), messageId: result.message_id };
+}
+
+/** Plain HTML note to the order chat (no buttons). The caller escapes any user text. */
+export async function sendOrderText(text: string) {
+  if (!isOrderBotConfigured()) return;
+  await telegramRequest("sendMessage", { chat_id: env.TELEGRAM_ORDER_CHAT_ID, text, parse_mode: "HTML" });
 }
 
 /** Rewrites the alert to the order's final state and removes the buttons. */

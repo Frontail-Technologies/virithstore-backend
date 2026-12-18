@@ -41,6 +41,12 @@ export const orders = pgTable("orders", {
   notes: text("notes"),
   // Paid order cancelled by an admin: the money must be returned by hand.
   refundRequired: boolean("refund_required").default(false).notNull(),
+  // Top-up provider delivery (Aluu). `provider` is copied from the product when the order is paid.
+  provider: varchar("provider", { length: 30 }),
+  providerReference: varchar("provider_reference", { length: 100 }),
+  providerStatus: varchar("provider_status", { length: 30 }),
+  providerAttempts: integer("provider_attempts").default(0).notNull(),
+  providerSyncedAt: timestamp("provider_synced_at"),
   telegramChatId: varchar("telegram_chat_id", { length: 100 }),
   telegramMessageId: integer("telegram_message_id"),
   telegramNotifiedAt: timestamp("telegram_notified_at"),

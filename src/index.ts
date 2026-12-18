@@ -7,7 +7,8 @@ app.listen({
   hostname: "0.0.0.0",
 });
 
-// Expires unpaid orders, frees abandoned account holds and retries missed Telegram alerts every minute.
+// Every minute: expires unpaid orders, frees abandoned account holds, retries missed Telegram alerts and
+// sends or re-checks Aluu top-ups.
 startOrderMaintenance();
 
 console.log(`🚀 Virithstore Elysia Backend running at http://localhost:${env.PORT}`);

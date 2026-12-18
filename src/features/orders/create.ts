@@ -3,7 +3,9 @@ import { db, type Tx } from "../../db/client";
 import { couponReservations, coupons } from "../../db/schema/coupons";
 import { orders } from "../../db/schema/orders";
 import type { Product, ProductCostItem } from "../../db/schema/products";
-import { badRequest, unauthorized } from "../../libs/http-error";
+import { badRequest, unauthorized, validationError } from "../../libs/http-error";
+import { isAluuConfigured } from "../../libs/aluu";
+import { ALUU_FIELD_NAMES, aluuPlayerFromCredentials, checkAluuPlayerCached } from "../aluu/player";
 import { generateOrderNumber, isUuid } from "../../libs/ids";
 import { createCheckoutToken } from "../../libs/jwt";
 import { formatMoney, parseMoney, toPoints } from "../../libs/money";
@@ -75,6 +77,22 @@ function findPackage(product: Product, packageId: string): ProductCostItem {
     throw badRequest(OUT_OF_STOCK_MESSAGE);
   }
   return pkg;
+}
+
+/**
+ * Aluu products are only sold when Aluu can deliver them, and only to a player ID that Aluu recognises. When Aluu's
+ * player check itself is down (daily limit, outage) the sale goes ahead: Aluu still validates the ID on delivery.
+ */
+async function assertAluuOrderable(product: Product, pkg: ProductCostItem, credentials: Record<string, string | number>) {
+  if (!isAluuConfigured() || !product.providerGameCode || !pkg.providerSku) {
+    throw badRequest("This package is temporarily unavailable");
+  }
+  const player = aluuPlayerFromCredentials(credentials);
+  if (!player.userid) throw badRequest("Enter your player ID");
+  const check = await checkAluuPlayerCached(product.providerGameCode, player);
+  if (check.status === "invalid") {
+    throw validationError(check.message, [{ field: ALUU_FIELD_NAMES.userid, code: "invalid_player", message: check.message }]);
+  }
 }
 
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
@@ -149,6 +167,7 @@ export async function createOrder(input: CreateOrderInput) {
 
   const credentials = validateCredentials(product.fields || [], input.credentials);
   const pkg = findPackage(product, input.packageId);
+  if (product.provider === "aluu") await assertAluuOrderable(product, pkg, credentials);
 
   const isPointsPayment = input.paymentMethod === "points";
   if (isPointsPayment && !input.userId) throw unauthorized("You must be logged in to pay with Virith Points");

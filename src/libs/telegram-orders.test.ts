@@ -9,6 +9,7 @@ const order = {
   originalPrice: "2.5", couponCode: null, discount: "0.00", status: "completed", paymentMethod: "aba-khqr",
   paymentStatus: "paid", paymentTransactionId: "TXN", credentials: { email: "buyer@example.com" },
   deliveryData: { email: "acc@example.com", password: "SuperSecret1" }, notes: null, refundRequired: false,
+    provider: null, providerReference: null, providerStatus: null, providerAttempts: 0, providerSyncedAt: null,
   telegramChatId: null, telegramMessageId: null, telegramNotifiedAt: null, couponRedeemedAt: null,
   fulfilledAt: new Date(), userEmail: "buyer@example.com", createdAt: new Date(), updatedAt: new Date(),
 } satisfies Order;

@@ -9,6 +9,7 @@ import { processOrderReferral } from "../referrals/service";
 import { grantSpinCredit } from "../spin/service";
 import { claimAccount, findHeldAccount, releaseHolds, sellAccount } from "./inventory";
 import { notifyPaidOrder } from "./notify";
+import { dispatchAluuOrder } from "../aluu/service";
 
 type Order = typeof orders.$inferSelect;
 type ReservedDelivery = { reservedAccountId?: string } | null;
@@ -30,14 +31,21 @@ export async function fulfillOrder(orderId: string): Promise<Order> {
 
     let deliveryData = order.deliveryData;
     let status: "completed" | "pending" | "processing" = "completed";
+    let provider: string | null = null;
 
     if (order.productType === "digital-service" && order.productId) {
       const [product] = await tx
-        .select({ isAutoDelivery: products.isAutoDelivery })
+        .select({ isAutoDelivery: products.isAutoDelivery, provider: products.provider })
         .from(products)
         .where(eq(products.id, order.productId))
         .limit(1);
-      if (product?.isAutoDelivery === false) status = "processing";
+      if (product?.provider === "aluu") {
+        // Delivered by Aluu once paid: processing until Aluu reports the top-up as done.
+        provider = "aluu";
+        status = "processing";
+      } else if (product?.isAutoDelivery === false) {
+        status = "processing";
+      }
     }
 
     if (order.productType === "account") {
@@ -85,6 +93,7 @@ export async function fulfillOrder(orderId: string): Promise<Order> {
         couponRedeemedAt: order.couponCode ? paidAt : null,
         fulfilledAt: status === "completed" ? paidAt : null,
         notes: revived ? "Payment arrived after the order was closed" : order.notes,
+        ...(provider && { provider, providerStatus: "queued" }),
         updatedAt: paidAt,
       })
       .where(eq(orders.id, order.id))
@@ -101,7 +110,7 @@ export async function fulfillOrder(orderId: string): Promise<Order> {
       action: order.status === "completed"
         ? "ORDER_FULFILLED"
         : order.status === "processing"
-          ? "MANUAL_FULFILMENT_QUEUED"
+          ? order.provider === "aluu" ? "ALUU_FULFILMENT_QUEUED" : "MANUAL_FULFILMENT_QUEUED"
           : "ACCOUNT_DELIVERY_PENDING",
       performedBy: "Payment verification",
       details: { status: order.status },
@@ -109,7 +118,12 @@ export async function fulfillOrder(orderId: string): Promise<Order> {
     grantRewards(order),
   ]);
 
-  return (await notifyPaidOrder(order)) ?? order;
+  const notified = (await notifyPaidOrder(order)) ?? order;
+  if (order.provider === "aluu") {
+    // Not awaited: the payment webhook shouldn't wait on Aluu. The sweeper re-sends anything lost here.
+    void dispatchAluuOrder(order.id).catch((error) => console.error(`Aluu dispatch failed for ${order.orderNumber}:`, error));
+  }
+  return notified;
 }
 
 /** Spin credit and referral commission: failures are logged, never allowed to undo a paid order. */

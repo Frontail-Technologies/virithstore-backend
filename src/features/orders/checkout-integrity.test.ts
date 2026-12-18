@@ -83,6 +83,7 @@ describe("order-scoped checkout access", () => {
       originalPrice: "1.00", couponCode: null, discount: "0.00", status: "pending",
       paymentMethod: "aba-khqr", paymentStatus: "pending", paymentTransactionId: "secret",
       credentials: { playerId: "secret" }, deliveryData: { password: "secret" }, notes: null, refundRequired: false,
+    provider: null, providerReference: null, providerStatus: null, providerAttempts: 0, providerSyncedAt: null,
       telegramChatId: null, telegramMessageId: null, telegramNotifiedAt: null,
       couponRedeemedAt: null, fulfilledAt: null, userEmail: "secret@example.com", createdAt: new Date(), updatedAt: new Date(),
     } satisfies Order);
@@ -100,7 +101,8 @@ describe("buyer order DTO", () => {
     price: "3.00", originalPrice: "3.00", couponCode: null, discount: "0.00", status: "pending" as Order["status"],
     paymentMethod: "aba-khqr", paymentStatus: "pending" as Order["paymentStatus"], paymentTransactionId: "TXN1",
     credentials: {}, deliveryData: { reservedAccountId: "55555555-5555-4555-8555-555555555555" } as unknown, notes: null,
-    refundRequired: false, telegramChatId: null, telegramMessageId: null, telegramNotifiedAt: null,
+    refundRequired: false,
+    provider: null, providerReference: null, providerStatus: null, providerAttempts: 0, providerSyncedAt: null, telegramChatId: null, telegramMessageId: null, telegramNotifiedAt: null,
     couponRedeemedAt: null, fulfilledAt: null, userEmail: null, createdAt: new Date(), updatedAt: new Date(),
   } satisfies Order;
 

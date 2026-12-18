@@ -57,7 +57,17 @@ export const env = {
   // Public origin of THIS backend (e.g. https://api.example.com). PayWay posts its payment result here, so it must be
   // reachable from the internet and must not go through a frontend proxy. Falls back to FRONTEND_URL's /api/v1 rewrite.
   API_PUBLIC_URL: (Bun.env.API_PUBLIC_URL || "").replace(/\/(api\/v1)?\/?$/, ""),
+  // Aluu top-up provider. Without ALUU_API_KEY, Aluu products can't be sold and paid orders wait for an admin.
+  ALUU_API_KEY: Bun.env.ALUU_API_KEY?.trim() || "",
+  // HMAC secret Aluu signs its order-status webhooks with.
+  ALUU_SECRET_KEY: Bun.env.ALUU_SECRET_KEY?.trim() || "",
+  ALUU_API_URL: (Bun.env.ALUU_API_URL?.trim() || "https://aluu.in/api/v.1").replace(/\/$/, ""),
+  ALUU_CHECK_URL: Bun.env.ALUU_CHECK_URL?.trim() || "https://aluu.in/api/check/game-check",
+  // Optional outbound proxy (http://user:pass@host:port), for when Aluu only accepts a whitelisted IP.
+  ALUU_PROXY_URL: Bun.env.ALUU_PROXY_URL?.trim() || "",
 };
+
+if (env.ALUU_API_KEY && !env.ALUU_SECRET_KEY && isProduction) missing.push("ALUU_SECRET_KEY is required when ALUU_API_KEY is set");
 
 if (missing.length > 0) {
   console.error(`Invalid environment configuration:\n${missing.map((m) => `  - ${m}`).join("\n")}`);

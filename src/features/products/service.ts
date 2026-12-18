@@ -8,6 +8,7 @@ import { notFound, validationError } from "../../libs/http-error";
 import { isUuid } from "../../libs/ids";
 import { parsePage, toPageMeta } from "../../libs/pagination";
 import { slugify } from "../../libs/slug";
+import { hasAluuUserIdField } from "../aluu/player";
 import { normalizeCostItems, toHomepageProduct } from "./mappers";
 import type { CreateProduct, ProductsQuery, UpdateProduct } from "./model";
 
@@ -62,6 +63,41 @@ function withDirectLink<T extends { isLink?: boolean; link?: string | null }>(in
     throw validationError("Add the link customers should be sent to", [{ field: "link", code: "required" }]);
   }
   return link === undefined ? input : { ...input, link };
+}
+
+interface ProviderConfig {
+  type?: Product["type"];
+  provider?: Product["provider"];
+  providerGameCode?: string | null;
+  cost?: { id: string; providerSku?: string; isActive?: boolean }[];
+  fields?: { name: string }[];
+}
+
+/**
+ * An Aluu product must be a service with a game code, an Aluu package on every active package, and a buyer field
+ * for the player ID. Checked on save so a misconfigured product can't take payments it can't deliver.
+ */
+export function validateProviderConfig(product: ProviderConfig) {
+  if (product.provider !== "aluu") return;
+  const issues: { field: string; code: string; message: string }[] = [];
+  if (product.type !== "digital-service") {
+    issues.push({ field: "type", code: "invalid", message: "Aluu delivery only works for digital-service products" });
+  }
+  if (!product.providerGameCode?.trim()) {
+    issues.push({ field: "providerGameCode", code: "required", message: "Select the Aluu game" });
+  }
+  const unmapped = (product.cost ?? []).filter((item) => item.isActive !== false && !item.providerSku?.trim());
+  if (unmapped.length > 0) {
+    issues.push({
+      field: "cost",
+      code: "required",
+      message: `Select an Aluu package for: ${unmapped.map((item) => item.id).join(", ")}`,
+    });
+  }
+  if (!hasAluuUserIdField(product.fields ?? [])) {
+    issues.push({ field: "fields", code: "required", message: "Add a buyer field named \"userid\" for the player ID" });
+  }
+  if (issues.length > 0) throw validationError(issues[0].message, issues);
 }
 
 type InventoryProduct =Pick<Product, "id" | "type" | "cost">;
@@ -164,6 +200,7 @@ const categoryIdOrNull = (value: string | null | undefined) => (isUuid(value) ? 
 export async function createProduct(input: CreateProduct) {
   const { cost, categoryId, slug, ...rest } = withDirectLink(input);
   validateBannerMedia(rest);
+  validateProviderConfig({ ...rest, cost });
   const resolved = await resolveImages(
     {
       ...rest,
@@ -184,6 +221,17 @@ export async function createProduct(input: CreateProduct) {
 export async function updateProduct(id: string, input: UpdateProduct) {
   const { cost, categoryId, slug, ...rest } = withDirectLink(input);
   validateBannerMedia(rest);
+  if ([rest.provider, rest.providerGameCode, rest.type, rest.fields, cost].some((value) => value !== undefined)) {
+    const [current] = await db.select().from(products).where(eq(products.id, id)).limit(1);
+    if (!current) throw notFound("Product not found");
+    validateProviderConfig({
+      type: rest.type ?? current.type,
+      provider: rest.provider ?? current.provider,
+      providerGameCode: rest.providerGameCode !== undefined ? rest.providerGameCode : current.providerGameCode,
+      cost: cost ?? current.cost,
+      fields: rest.fields ?? current.fields,
+    });
+  }
   const resolved = await resolveImages(
     {
       ...rest,

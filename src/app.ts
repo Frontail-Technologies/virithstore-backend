@@ -5,6 +5,7 @@ import { env } from "./config/env";
 import { errorHandler } from "./plugins/error-handler";
 
 import { accountsFeature } from "./features/accounts";
+import { aluuFeature } from "./features/aluu";
 import { authFeature } from "./features/auth";
 import { categoriesFeature } from "./features/categories";
 import { couponsFeature } from "./features/coupons";
@@ -49,7 +50,8 @@ const api = new Elysia({ prefix: "/api/v1", name: "api.v1" })
   .use(referralsFeature)
   .use(adminReferralsFeature)
   .use(homepageFeature)
-  .use(telegramOrdersFeature);
+  .use(telegramOrdersFeature)
+  .use(aluuFeature);
 
 export const app = new Elysia()
   .use(errorHandler)
