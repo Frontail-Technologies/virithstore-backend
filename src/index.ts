@@ -11,7 +11,7 @@ app.listen({
 // sends or re-checks Aluu top-ups.
 startOrderMaintenance();
 
-console.log(`🚀 Virithstore Elysia Backend running at http://localhost:${env.PORT}`);
+console.log(`🚀 DDUSTORE Elysia Backend running at http://localhost:${env.PORT}`);
 if (!env.IS_PRODUCTION) {
   console.log(`📚 Swagger API Docs available at http://localhost:${env.PORT}/docs`);
 }

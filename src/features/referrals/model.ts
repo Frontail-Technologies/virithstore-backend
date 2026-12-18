@@ -20,5 +20,5 @@ export const DEFAULT_REFERRAL_CONFIG: ReferralConfig = {
   pointsPerDollar: 100,
   minOrderAmount: 1.0,
   refereeDiscountPercent: 5,
-  terms: "Share your referral link with friends. When they place an order on Virith Store, you will instantly earn Points credited directly to your Virith Points Wallet!",
+  terms: "Share your referral link with friends. When they place an order on DDU Store, you will instantly earn Points credited directly to your DDU Points Wallet!",
 };

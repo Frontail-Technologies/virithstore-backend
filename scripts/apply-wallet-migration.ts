@@ -107,7 +107,7 @@ async function applyMigration() {
         pointsPerDollar: 100, // 100 Points = $1.00 USD
         minOrderAmount: 1.0, // Minimum order $1 to trigger referral reward
         refereeDiscountPercent: 5, // 5% discount for referee
-        terms: "Share your referral link with friends. When they place an order on Virith Store, you will instantly earn Points credited to your wallet!",
+        terms: "Share your referral link with friends. When they place an order on DDU Store, you will instantly earn Points credited to your wallet!",
       };
       await db.execute(sql`
         INSERT INTO "settings" ("key", "value", "updated_at")

@@ -33,7 +33,7 @@ export function getActiveHeroSlides(images: SliderImage[] = [], now = new Date()
       ...(image.subtitle ? { subtitle: image.subtitle } : {}),
       ...(image.ctaLabel ? { ctaLabel: image.ctaLabel } : {}),
       ...(image.ctaUrl ? { ctaUrl: image.ctaUrl } : {}),
-      altText: image.altText || image.title || "Virith Store promotion",
+      altText: image.altText || image.title || "DDU Store promotion",
       order: image.order ?? index,
     }));
 }

@@ -170,7 +170,7 @@ export async function createOrder(input: CreateOrderInput) {
   if (product.provider === "aluu") await assertAluuOrderable(product, pkg, credentials);
 
   const isPointsPayment = input.paymentMethod === "points";
-  if (isPointsPayment && !input.userId) throw unauthorized("You must be logged in to pay with Virith Points");
+  if (isPointsPayment && !input.userId) throw unauthorized("You must be logged in to pay with DDU Points");
 
   const originalPrice = parseMoney(pkg.price);
   const applied = input.couponCode ? await loadCoupon(input.couponCode, originalPrice) : null;

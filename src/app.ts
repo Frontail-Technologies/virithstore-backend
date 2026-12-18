@@ -73,9 +73,9 @@ export const app = new Elysia()
             path: "/docs",
             documentation: {
               info: {
-                title: "Virithstore API Documentation",
+                title: "DDUSTORE API Documentation",
                 version: "1.0.0",
-                description: "Elysia + Bun backend for Virithstore (digital & account services)",
+                description: "Elysia + Bun backend for DDUSTORE (digital & account services)",
               },
             },
           }),
