@@ -22,6 +22,12 @@ export interface ProductCostItem {
   providerSku?: string;
 }
 
+/** A question and answer shown on the product page (and to search engines as FAQ data). */
+export interface ProductFaqItem {
+  question: string;
+  answer: string;
+}
+
 /** Who delivers a paid order: an admin by hand, or the Aluu top-up API. */
 export type ProductProvider = "manual" | "aluu";
 
@@ -65,6 +71,7 @@ export const products = pgTable("products", {
   /** Provider's game code (Aluu `gamecode`, e.g. "mlbb"). */
   providerGameCode: varchar("provider_game_code", { length: 100 }),
   fields: jsonb("fields").$type<ProductFieldItem[]>().default([]).notNull(),
+  faqs: jsonb("faqs").$type<ProductFaqItem[]>().default([]).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

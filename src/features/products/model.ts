@@ -21,6 +21,11 @@ export const ProductCostItem = t.Object({
   providerSku: t.Optional(t.String({ maxLength: 100 })),
 });
 
+export const ProductFaqItem = t.Object({
+  question: t.String({ minLength: 1, maxLength: 300 }),
+  answer: t.String({ minLength: 1, maxLength: 2000 }),
+});
+
 export const ProductProvider = t.Union([t.Literal("manual"), t.Literal("aluu")]);
 
 export const ProductFieldItem = t.Object({
@@ -57,6 +62,7 @@ export const CreateProduct = t.Object({
   description: t.Optional(t.Union([t.String(), t.Null()])),
   guide: t.Optional(t.Union([t.String(), t.Null()])),
   fields: t.Optional(t.Array(ProductFieldItem)),
+  faqs: t.Optional(t.Array(ProductFaqItem, { maxItems: 20 })),
   provider: t.Optional(ProductProvider),
   providerGameCode: t.Optional(t.Union([t.String({ maxLength: 100 }), t.Null()])),
 });
