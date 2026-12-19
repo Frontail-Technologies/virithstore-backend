@@ -25,7 +25,7 @@ export const orders = pgTable("orders", {
   productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
   productName: varchar("product_name", { length: 255 }).notNull(),
   productImage: text("product_image"),
-  productType: varchar("product_type", { length: 50 }).notNull(), // 'digital-service' | 'account'
+  productType: varchar("product_type", { length: 50 }).notNull(), // 'topup' | 'digital-service' | 'account'
   packageId: varchar("package_id", { length: 255 }).notNull(),
   packageName: varchar("package_name", { length: 255 }).notNull(),
   price: numeric("price", { precision: 10, scale: 2 }).notNull(),

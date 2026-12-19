@@ -1,7 +1,7 @@
 import { pgTable, uuid, varchar, text, boolean, timestamp, jsonb, pgEnum } from "drizzle-orm/pg-core";
 import { categories } from "./categories";
 
-export const productTypeEnum = pgEnum("product_type", ["digital-service", "account"]);
+export const productTypeEnum = pgEnum("product_type", ["digital-service", "account", "topup"]);
 
 export interface ProductCostItem {
   id: string;

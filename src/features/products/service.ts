@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "../../db/client";
 import { accountsVault } from "../../db/schema/accountsVault";
 import { products } from "../../db/schema/products";
@@ -80,8 +80,8 @@ interface ProviderConfig {
 export function validateProviderConfig(product: ProviderConfig) {
   if (product.provider !== "aluu") return;
   const issues: { field: string; code: string; message: string }[] = [];
-  if (product.type !== "digital-service") {
-    issues.push({ field: "type", code: "invalid", message: "Aluu delivery only works for digital-service products" });
+  if (product.type !== "topup" && product.type !== "digital-service") {
+    issues.push({ field: "type", code: "invalid", message: "Aluu delivery only works for game top-up or digital-service products" });
   }
   if (!product.providerGameCode?.trim()) {
     issues.push({ field: "providerGameCode", code: "required", message: "Select the Aluu game" });
@@ -294,11 +294,12 @@ export async function listHomepageProductGroups(limit = 12) {
     link: products.link,
   };
   const available = and(eq(products.isDeleted, false), eq(products.isAvailable, true));
-  const group = (...conditions: ReturnType<typeof eq>[]) =>
+  const group = (...conditions: (ReturnType<typeof eq> | undefined)[]) =>
     db.select(card).from(products).where(and(available, ...conditions)).orderBy(desc(products.createdAt)).limit(limit);
 
   const results = await Promise.allSettled([
-    group(eq(products.type, "digital-service"), eq(products.isFeatured, true)),
+    // One-Tap Top-Up: game top-ups, plus digital services marked Featured (how top-ups were set up before the type existed).
+    group(or(eq(products.type, "topup"), and(eq(products.type, "digital-service"), eq(products.isFeatured, true)))),
     group(eq(products.type, "account")),
     group(eq(products.type, "digital-service"), eq(products.isFeatured, false)),
   ]);

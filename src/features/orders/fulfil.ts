@@ -33,7 +33,7 @@ export async function fulfillOrder(orderId: string): Promise<Order> {
     let status: "completed" | "pending" | "processing" = "completed";
     let provider: string | null = null;
 
-    if (order.productType === "digital-service" && order.productId) {
+    if ((order.productType === "topup" || order.productType === "digital-service") && order.productId) {
       const [product] = await tx
         .select({ isAutoDelivery: products.isAutoDelivery, provider: products.provider })
         .from(products)

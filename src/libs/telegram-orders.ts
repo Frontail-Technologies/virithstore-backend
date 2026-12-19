@@ -52,7 +52,7 @@ const FINAL_STATUS_LINES: Record<OrderFinalStatus, string> = {
   failed: "❌ <b>Status:</b> Failed",
 };
 
-const MODES: Record<string, string> = { account: "Premium account", "digital-service": "Digital service" };
+const MODES: Record<string, string> = { topup: "Game top-up", account: "Premium account", "digital-service": "Digital service" };
 
 /** Delykastore-style order card. Buyer inputs are shown, delivered account passwords never are. */
 export function formatOrderMessage(order: Order, kind: OrderAlertKind, finalStatus?: OrderFinalStatus) {

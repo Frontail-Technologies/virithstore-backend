@@ -6,7 +6,7 @@ export interface HomepageProductDto {
   name: string;
   nameKh: string | null;
   image: string;
-  type: "digital-service" | "account";
+  type: "topup" | "digital-service" | "account";
   region: string | null;
   isHot: boolean;
   isPopular: boolean;
@@ -24,7 +24,7 @@ interface HomepageProductRow {
   name: string;
   nameKh: string | null;
   image: string;
-  type: "digital-service" | "account";
+  type: "topup" | "digital-service" | "account";
   region: string | null;
   isHot: boolean;
   isPopular: boolean;

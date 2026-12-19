@@ -1,6 +1,6 @@
 import { t, type Static } from "elysia";
 
-export const ProductType = t.Union([t.Literal("digital-service"), t.Literal("account")]);
+export const ProductType = t.Union([t.Literal("topup"), t.Literal("digital-service"), t.Literal("account")]);
 export const ProductBannerType = t.Union([t.Literal("image"), t.Literal("video"), t.Literal("youtube")]);
 
 const Price = t.Union([t.String({ maxLength: 20 }), t.Number({ minimum: 0 })]);
