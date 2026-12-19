@@ -20,7 +20,7 @@ export async function getHomepage() {
     safely<Record<string, unknown>>("announcement", {}, getAllSettings),
     safely("hero", [], () => getActiveSlidesByType("home")),
     safely("events", [], () => listPublicEvents()),
-    safely("products", { featuredProducts: [], accountProducts: [], digitalServices: [] }, () => listHomepageProductGroups()),
+    safely("products", { featuredProducts: [], topupProducts: [], accountProducts: [], digitalServices: [] }, () => listHomepageProductGroups()),
   ]);
   const announcementText = typeof settings.announcementText === "string" ? settings.announcementText.trim() : "";
 

@@ -276,7 +276,10 @@ export async function bulkDeleteProducts(ids: string[]) {
   return { deletedCount: rows.length };
 }
 
-/** Three storefront rows (featured services, accounts, other services); a failing row degrades to empty. */
+/**
+ * Storefront rows: featured (Top Picks), game top-ups, accounts, other services. A failing row degrades to empty.
+ * Game top-ups get a longer row since they are the main catalogue.
+ */
 export async function listHomepageProductGroups(limit = 12) {
   const card = {
     id: products.id,
@@ -298,10 +301,11 @@ export async function listHomepageProductGroups(limit = 12) {
     db.select(card).from(products).where(and(available, ...conditions)).orderBy(desc(products.createdAt)).limit(limit);
 
   const results = await Promise.allSettled([
-    // One-Tap Top-Up: game top-ups, plus digital services marked Featured (how top-ups were set up before the type existed).
-    group(or(eq(products.type, "topup"), and(eq(products.type, "digital-service"), eq(products.isFeatured, true)))),
+    // Top Picks: anything marked Featured except accounts (they have their own row).
+    group(eq(products.isFeatured, true), or(eq(products.type, "topup"), eq(products.type, "digital-service"))),
     group(eq(products.type, "account")),
     group(eq(products.type, "digital-service"), eq(products.isFeatured, false)),
+    db.select(card).from(products).where(and(available, eq(products.type, "topup"))).orderBy(desc(products.createdAt)).limit(limit + 6),
   ]);
   const rows = async (index: number) => {
     const result = results[index];
@@ -310,6 +314,6 @@ export async function listHomepageProductGroups(limit = 12) {
     return [];
   };
 
-  const [featuredProducts, accountProducts, digitalServices] = await Promise.all([rows(0), rows(1), rows(2)]);
-  return { featuredProducts, accountProducts, digitalServices };
+  const [featuredProducts, accountProducts, digitalServices, topupProducts] = await Promise.all([rows(0), rows(1), rows(2), rows(3)]);
+  return { featuredProducts, topupProducts, accountProducts, digitalServices };
 }
