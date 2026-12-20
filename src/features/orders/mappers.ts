@@ -1,6 +1,18 @@
 import type { Order } from "../../db/schema/orders";
 
 /** What the buyer sees for their own order; delivery secrets only appear once paid. */
+/** Supplier and internal keys kept off the customer's slip (Aluu's order references, the vault hold). */
+const INTERNAL_DELIVERY_KEYS = new Set(["provider", "reference", "providerOrderId", "reservedAccountId"]);
+
+/** What the customer received: account details, codes, or the player name Aluu topped up. Never supplier data. */
+function customerDelivery(data: unknown) {
+  if (!data || typeof data !== "object") return null;
+  const visible = Object.fromEntries(
+    Object.entries(data as Record<string, unknown>).filter(([key]) => !INTERNAL_DELIVERY_KEYS.has(key)),
+  );
+  return Object.keys(visible).length > 0 ? visible : null;
+}
+
 export function toOrderStatusDto(order: Order) {
   return {
     id: order.id,
@@ -14,7 +26,7 @@ export function toOrderStatusDto(order: Order) {
     paymentStatus: order.paymentStatus,
     paymentMethod: order.paymentMethod,
     // Only real delivered details: never the internal `{ reservedAccountId }` placeholder.
-    deliveredCredentials: order.paymentStatus === "paid" && order.status === "completed" ? order.deliveryData : null,
+    deliveredCredentials: order.paymentStatus === "paid" && order.status === "completed" ? customerDelivery(order.deliveryData) : null,
     refundRequired: order.refundRequired,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
