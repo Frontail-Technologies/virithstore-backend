@@ -78,6 +78,18 @@ interface ProviderConfig {
  * An Aluu product must be a service with a game code, an Aluu package on every active package, and a buyer field
  * for the player ID. Checked on save so a misconfigured product can't take payments it can't deliver.
  */
+/**
+ * Every package that can be bought needs a real selling price: a blank, zero, negative or non-numeric price would let
+ * customers order it for free (and an Aluu package would then be delivered at the store's cost).
+ */
+export function validatePackagePrices(cost: { id: string; price: string | number; isActive?: boolean; name?: string; amount?: string }[] = []) {
+  const bad = cost.filter((item) => item.isActive !== false && !(Number(item.price) >= 0.01));
+  if (bad.length > 0) {
+    const names = bad.map((item) => item.name || item.amount || item.id).join(", ");
+    throw validationError(`Set a selling price of at least 0.01 for: ${names}`, [{ field: "cost", code: "invalid_price", message: `Missing or invalid price: ${names}` }]);
+  }
+}
+
 export function validateProviderConfig(product: ProviderConfig) {
   if (product.provider !== "aluu") return;
   const issues: { field: string; code: string; message: string }[] = [];
@@ -206,6 +218,7 @@ const categoryIdOrNull = (value: string | null | undefined) => (isUuid(value) ? 
 export async function createProduct(input: CreateProduct) {
   const { cost, categoryId, slug, ...rest } = withDirectLink(input);
   validateBannerMedia(rest);
+  validatePackagePrices(cost);
   validateProviderConfig({ ...rest, cost });
   const resolved = await resolveImages(
     {
@@ -227,6 +240,7 @@ export async function createProduct(input: CreateProduct) {
 export async function updateProduct(id: string, input: UpdateProduct) {
   const { cost, categoryId, slug, ...rest } = withDirectLink(input);
   validateBannerMedia(rest);
+  if (cost) validatePackagePrices(cost);
   if ([rest.provider, rest.providerGameCode, rest.type, rest.fields, cost].some((value) => value !== undefined)) {
     const [current] = await db.select().from(products).where(eq(products.id, id)).limit(1);
     if (!current) throw notFound("Product not found");

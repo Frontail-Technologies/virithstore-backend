@@ -65,8 +65,17 @@ export const env = {
   ALUU_CHECK_URL: Bun.env.ALUU_CHECK_URL?.trim() || "https://aluu.in/api/check/game-check",
   // Optional outbound proxy (http://user:pass@host:port), for when Aluu only accepts a whitelisted IP.
   ALUU_PROXY_URL: Bun.env.ALUU_PROXY_URL?.trim() || "",
+  // Outgoing email (admin sign-in codes): Resend (RESEND_API_KEY) or SMTP. Once set, admins must enter an emailed code
+  // after their password. MAIL_FROM is the sender, on a domain verified with the provider.
+  RESEND_API_KEY: Bun.env.RESEND_API_KEY?.trim() || "",
+  SMTP_HOST: Bun.env.SMTP_HOST?.trim() || "",
+  SMTP_PORT: Number(Bun.env.SMTP_PORT?.trim() || 587),
+  SMTP_USER: Bun.env.SMTP_USER?.trim() || "",
+  SMTP_PASS: Bun.env.SMTP_PASS?.trim() || "",
+  MAIL_FROM: Bun.env.MAIL_FROM?.trim() || "",
 };
 
+if (env.RESEND_API_KEY && !env.MAIL_FROM) missing.push("MAIL_FROM is required with RESEND_API_KEY (an address on your Resend-verified domain)");
 if (env.ALUU_API_KEY && !env.ALUU_SECRET_KEY && isProduction) missing.push("ALUU_SECRET_KEY is required when ALUU_API_KEY is set");
 
 if (missing.length > 0) {

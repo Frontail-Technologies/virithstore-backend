@@ -8,6 +8,7 @@ import { signAccessToken } from "../../libs/jwt";
 import { hashPassword, verifyPassword } from "../../libs/password";
 import { verifyTelegramLogin } from "../../libs/telegram";
 import { toAuthUser } from "./mappers";
+import { adminOtpEnabled, consumeAdminOtp, requireAdminOtp } from "./admin-otp";
 import type { Login, OAuthLogin, Register, TelegramLogin } from "./model";
 
 function issueSession(user: User) {
@@ -71,19 +72,58 @@ export async function register({ email, password, name, referralCode }: Register
   return issueSession(user);
 }
 
-export async function login({ email, password, otp }: Login) {
-  const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase())).limit(1);
-  if (!user?.password) throw unauthorized("Invalid email or password");
-  assertUsable(user);
-  if (!(await verifyPassword(password, user.password))) throw unauthorized("Invalid email or password");
+/**
+ * Failed sign-ins are counted per account, not only per IP: the IP limiter reads X-Forwarded-For, which a client can
+ * change on every request, so it alone would not stop password guessing against the admin account.
+ */
+const MAX_FAILED_LOGINS = 10;
+const LOGIN_LOCK_MS = 15 * 60_000;
+const failedLogins = new Map<string, { count: number; firstAt: number }>();
 
-  // Admin OTP is only enforced when one is supplied: nothing issues OTPs yet, so requiring it would lock admins out.
-  // A client that serialised a missing OTP sends "undefined" or "null"; those count as no OTP.
-  const suppliedOtp = otp?.trim();
-  if (user.role === "admin" && suppliedOtp && suppliedOtp !== "undefined" && suppliedOtp !== "null") {
-    if (user.adminLoginOtp !== suppliedOtp) throw unauthorized("Invalid admin OTP");
-    if (user.adminLoginOtpExpiry && new Date() > user.adminLoginOtpExpiry) throw unauthorized("Admin OTP expired");
-    await db.update(users).set({ adminLoginOtp: null, adminLoginOtpExpiry: null }).where(eq(users.id, user.id));
+function assertNotLocked(key: string) {
+  const entry = failedLogins.get(key);
+  if (!entry) return;
+  if (Date.now() - entry.firstAt > LOGIN_LOCK_MS) {
+    failedLogins.delete(key);
+    return;
+  }
+  if (entry.count >= MAX_FAILED_LOGINS) {
+    const minutes = Math.ceil((entry.firstAt + LOGIN_LOCK_MS - Date.now()) / 60_000);
+    throw httpError(`Too many failed sign-ins. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`, 429, "RATE_LIMITED");
+  }
+}
+
+function recordFailedLogin(key: string) {
+  const now = Date.now();
+  const entry = failedLogins.get(key);
+  if (!entry || now - entry.firstAt > LOGIN_LOCK_MS) failedLogins.set(key, { count: 1, firstAt: now });
+  else entry.count += 1;
+  if (failedLogins.size > 10_000) for (const [k, e] of failedLogins) if (now - e.firstAt > LOGIN_LOCK_MS) failedLogins.delete(k);
+}
+
+export async function login({ email, password, otp }: Login) {
+  const key = email.trim().toLowerCase();
+  assertNotLocked(key);
+  const [user] = await db.select().from(users).where(eq(users.email, key)).limit(1);
+  if (!user?.password) {
+    recordFailedLogin(key);
+    throw unauthorized("Invalid email or password");
+  }
+  assertUsable(user);
+  if (!(await verifyPassword(password, user.password))) {
+    recordFailedLogin(key);
+    throw unauthorized("Invalid email or password");
+  }
+  failedLogins.delete(key);
+
+  // Admins confirm with a code emailed to them (when the server can send email). A wrong code counts as a failed try.
+  if (user.role === "admin" && adminOtpEnabled()) {
+    const supplied = otp?.trim();
+    if (!supplied || supplied === "undefined" || supplied === "null") await requireAdminOtp(user);
+    else if (!(await consumeAdminOtp(user, supplied))) {
+      recordFailedLogin(key);
+      throw httpError("AdminOTPInvalid: the code is wrong or has expired", 401, "ADMIN_OTP_INVALID");
+    }
   }
 
   return issueSession(await ensureReferralCode(user));

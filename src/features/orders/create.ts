@@ -179,6 +179,10 @@ export async function createOrder(input: CreateOrderInput) {
   const applied = input.couponCode ? await loadCoupon(input.couponCode, originalPrice) : null;
   const discount = applied?.discount ?? 0;
   const price = Math.max(0, originalPrice - discount);
+  // Never sell for nothing: a blank or zero package price, or a coupon that covers the whole price, would hand out
+  // the top-up free (points checkout would charge 0 points and Aluu would deliver at the store's cost).
+  if (!(originalPrice >= 0.01)) throw badRequest("This package is temporarily unavailable");
+  if (price < 0.01) throw badRequest("This coupon can't be used on this package");
 
   if (!isPointsPayment && isUuid(input.userId)) {
     const reused = await reuseOpenOrder({
