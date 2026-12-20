@@ -1,5 +1,6 @@
 import type { ProductFieldItem } from "../../db/schema/products";
 import { validationError } from "../../libs/http-error";
+import { checkLink, isLinkField } from "./link-check";
 
 export interface CredentialValidationIssue {
   field: string;
@@ -54,14 +55,11 @@ export function validateCredentials(
     const value = raw.trim();
     if (field.type === "email" && !emailPattern.test(value)) {
       issues.push({ field: field.name, code: "invalid_email", message: `${field.label} must be a valid email address` });
-    } else if (field.type === "url") {
-      try {
-        const url = new URL(value);
-        if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Unsupported protocol");
-        normalized[field.name] = value;
-      } catch {
-        issues.push({ field: field.name, code: "invalid_url", message: `${field.label} must be a valid HTTP or HTTPS URL` });
-      }
+    } else if (isLinkField(field)) {
+      // A real web address (https:// added when left out); stored normalised.
+      const link = checkLink(value);
+      if ("message" in link) issues.push({ field: field.name, code: "invalid_url", message: link.message });
+      else normalized[field.name] = link.value;
     } else if (field.type === "select" && !(field.options || []).includes(value)) {
       issues.push({ field: field.name, code: "invalid_option", message: `Select a valid ${field.label} option` });
     } else {
