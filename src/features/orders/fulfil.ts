@@ -35,17 +35,14 @@ export async function fulfillOrder(orderId: string): Promise<Order> {
 
     if ((order.productType === "topup" || order.productType === "digital-service") && order.productId) {
       const [product] = await tx
-        .select({ isAutoDelivery: products.isAutoDelivery, provider: products.provider })
+        .select({ provider: products.provider })
         .from(products)
         .where(eq(products.id, order.productId))
         .limit(1);
-      if (product?.provider === "aluu") {
-        // Delivered by Aluu once paid: processing until Aluu reports the top-up as done.
-        provider = "aluu";
-        status = "processing";
-      } else if (product?.isAutoDelivery === false) {
-        status = "processing";
-      }
+      // Like delykastore v2: an API product is an "API Order" that Aluu delivers; anything else is a "Custom Order"
+      // the owner delivers by hand. Either way it stays processing until it is actually delivered.
+      if (product?.provider === "aluu") provider = "aluu";
+      status = "processing";
     }
 
     if (order.productType === "account") {

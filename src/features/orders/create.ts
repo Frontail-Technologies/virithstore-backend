@@ -6,6 +6,7 @@ import type { Product, ProductCostItem } from "../../db/schema/products";
 import { badRequest, unauthorized, validationError } from "../../libs/http-error";
 import { isAluuConfigured } from "../../libs/aluu";
 import { ALUU_FIELD_NAMES, aluuPlayerFromCredentials, checkAluuPlayerCached } from "../aluu/player";
+import { aluuPackageAffordable } from "../aluu/availability";
 import { generateOrderNumber, isUuid } from "../../libs/ids";
 import { createCheckoutToken } from "../../libs/jwt";
 import { formatMoney, parseMoney, toPoints } from "../../libs/money";
@@ -87,6 +88,8 @@ async function assertAluuOrderable(product: Product, pkg: ProductCostItem, crede
   if (!isAluuConfigured() || !product.providerGameCode || !pkg.providerSku) {
     throw badRequest("This package is temporarily unavailable");
   }
+  // The Aluu wallet must be able to pay for it (a 0 balance, or less than Aluu's price, can't be delivered).
+  if ((await aluuPackageAffordable(product.providerGameCode, pkg.providerSku)) === false) throw badRequest(OUT_OF_STOCK_MESSAGE);
   const player = aluuPlayerFromCredentials(credentials);
   if (!player.userid) throw badRequest("Enter your player ID");
   const check = await checkAluuPlayerCached(product.providerGameCode, player);

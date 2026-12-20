@@ -9,6 +9,7 @@ import { isUuid } from "../../libs/ids";
 import { parsePage, toPageMeta } from "../../libs/pagination";
 import { slugify } from "../../libs/slug";
 import { CUSTOM_GAME, hasAluuUserIdField } from "../aluu/player";
+import { withAluuAvailability } from "../aluu/availability";
 import { normalizeCostItems, toHomepageProduct } from "./mappers";
 import type { CreateProduct, ProductsQuery, UpdateProduct } from "./model";
 
@@ -100,7 +101,7 @@ export function validateProviderConfig(product: ProviderConfig) {
   if (issues.length > 0) throw validationError(issues[0].message, issues);
 }
 
-type InventoryProduct =Pick<Product, "id" | "type" | "cost">;
+type InventoryProduct = Pick<Product, "id" | "type" | "cost"> & Partial<Pick<Product, "provider" | "providerGameCode">>;
 
 /** Adds live vault availability without replacing the package's admin-controlled inStock flag. */
 export function mergeAccountInventory<T extends InventoryProduct>(product: T, counts: ReadonlyMap<string, number>) {
@@ -115,7 +116,12 @@ export function mergeAccountInventory<T extends InventoryProduct>(product: T, co
   };
 }
 
+/** Live availability: account stock from the vault, and Aluu packages the Aluu wallet can't pay for. */
 async function withAccountInventory<T extends InventoryProduct>(productRows: T[]) {
+  return withAluuAvailability(await withVaultInventory(productRows));
+}
+
+async function withVaultInventory<T extends InventoryProduct>(productRows: T[]) {
   const accountProductIds = productRows.filter((product) => product.type === "account").map((product) => product.id);
   if (accountProductIds.length === 0) return productRows;
 
@@ -295,6 +301,8 @@ export async function listHomepageProductGroups(limit = 12) {
     cost: products.cost,
     isLink: products.isLink,
     link: products.link,
+    provider: products.provider,
+    providerGameCode: products.providerGameCode,
   };
   const available = and(eq(products.isDeleted, false), eq(products.isAvailable, true));
   const group = (...conditions: (ReturnType<typeof eq> | undefined)[]) =>
