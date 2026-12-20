@@ -6,6 +6,9 @@ import { checkAluuPlayer, type AluuPlayerCheck } from "../../libs/aluu";
  */
 export const ALUU_FIELD_NAMES = { userid: "userid", serverid: "serverid", charname: "charname" } as const;
 
+/** The product form's "Custom Game": a top-up with no Aluu game, so no player check and no Aluu delivery. */
+export const CUSTOM_GAME = "custom";
+
 const ALIASES = {
   userid: ["userid", "userId", "user_id", "playerId", "player_id", "uid", "gameId"],
   serverid: ["serverid", "serverId", "server_id", "zoneid", "zoneId", "zone_id", "server", "zone"],

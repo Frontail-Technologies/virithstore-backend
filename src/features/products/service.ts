@@ -8,7 +8,7 @@ import { notFound, validationError } from "../../libs/http-error";
 import { isUuid } from "../../libs/ids";
 import { parsePage, toPageMeta } from "../../libs/pagination";
 import { slugify } from "../../libs/slug";
-import { hasAluuUserIdField } from "../aluu/player";
+import { CUSTOM_GAME, hasAluuUserIdField } from "../aluu/player";
 import { normalizeCostItems, toHomepageProduct } from "./mappers";
 import type { CreateProduct, ProductsQuery, UpdateProduct } from "./model";
 
@@ -83,7 +83,7 @@ export function validateProviderConfig(product: ProviderConfig) {
   if (product.type !== "topup" && product.type !== "digital-service") {
     issues.push({ field: "type", code: "invalid", message: "Aluu delivery only works for game top-up or digital-service products" });
   }
-  if (!product.providerGameCode?.trim()) {
+  if (!product.providerGameCode?.trim() || product.providerGameCode.trim() === CUSTOM_GAME) {
     issues.push({ field: "providerGameCode", code: "required", message: "Select the Aluu game" });
   }
   const unmapped = (product.cost ?? []).filter((item) => item.isActive !== false && !item.providerSku?.trim());

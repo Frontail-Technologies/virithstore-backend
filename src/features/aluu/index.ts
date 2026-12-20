@@ -12,7 +12,7 @@ import {
   listAluuProducts,
 } from "../../libs/aluu";
 import { getProduct } from "../products/service";
-import { aluuPlayerFromCredentials, checkAluuPlayerCached } from "./player";
+import { CUSTOM_GAME, aluuPlayerFromCredentials, checkAluuPlayerCached } from "./player";
 import { handleAluuWebhook } from "./service";
 
 const GameCodeParam = t.Object({ gameCode: t.String({ minLength: 1, maxLength: 100, pattern: "^[A-Za-z0-9_.-]+$" }) });
@@ -35,11 +35,14 @@ const publicRoutes = new Elysia({ name: "feature.aluu.public" })
     "/check-player",
     async ({ body }) => {
       const product = await getProduct(body.productId);
-      if (product.provider !== "aluu" || !product.providerGameCode) throw badRequest("This product has no player check");
+      // Like delykastore v2, every game top-up with a game is checked, whether Aluu or the owner delivers it.
+      // "custom" is the form's Custom Game: no game to check against.
+      const gameCode = product.providerGameCode?.trim();
+      if (product.type !== "topup" || !gameCode || gameCode === CUSTOM_GAME) throw badRequest("This product has no player check");
       const player = aluuPlayerFromCredentials(body.credentials);
       if (!player.userid) throw badRequest("Enter your player ID first");
       if (!isAluuConfigured()) return ok({ status: "unavailable", name: null, message: "Player check is temporarily unavailable" });
-      const result = await checkAluuPlayerCached(product.providerGameCode, player);
+      const result = await checkAluuPlayerCached(gameCode, player);
       return ok({
         status: result.status,
         name: result.status === "valid" ? result.name : null,
