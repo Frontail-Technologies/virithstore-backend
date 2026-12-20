@@ -9,6 +9,20 @@ export const ALUU_FIELD_NAMES = { userid: "userid", serverid: "serverid", charna
 /** The product form's "Custom Game": a top-up with no Aluu game, so no player check and no Aluu delivery. */
 export const CUSTOM_GAME = "custom";
 
+/**
+ * Manual top-ups pick from delykastore v2's fixed game list; the player check needs Aluu's code for it (v2's
+ * getAluuGameCode). Aluu top-ups already store Aluu's own code, which passes through unchanged.
+ */
+const MANUAL_GAME_CODES: Record<string, string> = {
+  freefire: "freefire_br",
+  mobilelegends: "mlbb",
+  pubg: "pubgm",
+  honorofkings: "hok",
+  genshinimpact: "genshin",
+  bloodstrike: "bloodstrike",
+};
+export const aluuGameCodeFor = (gameCode: string) => MANUAL_GAME_CODES[gameCode.toLowerCase()] ?? gameCode;
+
 const ALIASES = {
   userid: ["userid", "userId", "user_id", "playerId", "player_id", "uid", "gameId"],
   serverid: ["serverid", "serverId", "server_id", "zoneid", "zoneId", "zone_id", "server", "zone"],

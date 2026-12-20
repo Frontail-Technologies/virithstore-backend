@@ -12,7 +12,7 @@ import {
   listAluuProducts,
 } from "../../libs/aluu";
 import { getProduct } from "../products/service";
-import { CUSTOM_GAME, aluuPlayerFromCredentials, checkAluuPlayerCached } from "./player";
+import { CUSTOM_GAME, aluuGameCodeFor, aluuPlayerFromCredentials, checkAluuPlayerCached } from "./player";
 import { handleAluuWebhook } from "./service";
 
 const GameCodeParam = t.Object({ gameCode: t.String({ minLength: 1, maxLength: 100, pattern: "^[A-Za-z0-9_.-]+$" }) });
@@ -42,7 +42,7 @@ const publicRoutes = new Elysia({ name: "feature.aluu.public" })
       const player = aluuPlayerFromCredentials(body.credentials);
       if (!player.userid) throw badRequest("Enter your player ID first");
       if (!isAluuConfigured()) return ok({ status: "unavailable", name: null, message: "Player check is temporarily unavailable" });
-      const result = await checkAluuPlayerCached(gameCode, player);
+      const result = await checkAluuPlayerCached(aluuGameCodeFor(gameCode), player);
       return ok({
         status: result.status,
         name: result.status === "valid" ? result.name : null,
